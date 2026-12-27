@@ -1,0 +1,16 @@
+{
+  "name": "protokoly-mitsubishi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Protokoły pierwszego uruchomienia pomp ciepła Mitsubishi Ecodan – odbiór, rejestracja instalacji w portalu my Mitsubishi, tabele Google.",
+  "type": "module",
+  "scripts": {
+    "start": "node dev/serwer.js",
+    "test": "node --test test/*.test.js",
+    "sprawdz": "npx wrangler@latest deploy --dry-run --outdir .wrangler/paczka --config serwer/wrangler.toml",
+    "wdroz": "npx wrangler@latest deploy --config serwer/wrangler.toml"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

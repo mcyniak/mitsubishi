@@ -1,0 +1,50 @@
+# Protokoły Mitsubishi – FlexiPower
+
+Aplikacja dla biura: instalacje pomp ciepła **Mitsubishi Ecodan** zarejestrowane w portalu
+[my Mitsubishi](https://my-mitsubishi.me) (gwarancje), protokoły pierwszego uruchomienia i tabele inwestycji.
+Jeden link, bez instalacji: **https://mcyniak.github.io/mitsubishi/** (logowanie firmowym kontem Google).
+
+```
+ Pracownik (przeglądarka)                     Serwer aplikacji – Cloudflare Worker (24/7, nie na komputerze)
+ mcyniak.github.io/mitsubishi ── HTTPS ──▶    mitsubishi-protokoly.scyzoryk.workers.dev/api
+   • logowanie Google (konto + Dysk)            • baza D1: rejestr instalacji, inwestycje, instalatorzy, historia
+                                                • login i hasło portalu, klucz Claude – zaszyfrowane w bazie
+                                                • co 30 min (Cron): instalacje i gwarancje z portalu
+                                                   │                       │
+                                       api.my-mitsubishi.me        Google Sheets / Drive
+```
+
+## Etapy
+
+| Etap | Zakres | Stan |
+|---|---|---|
+| 1 | Rejestr wszystkich instalacji z portalu: status instalacji i gwarancji, nr gwarancji, adres, daty, jednostki z numerami seryjnymi; przypisanie do inwestycji; pulpit | gotowe |
+| 2 | Odbiór skanu „Protokołu uruchomienia systemu ECODAN”: odczyt (Claude), kontrola kompletności, PDF na Dysk, „Nazwisko – data” w tabeli inwestycji | w przygotowaniu |
+| 3 | Rejestracja instalacji w portalu (dane podstawowe, jednostki, lista kontrolna 35 pytań) – **tylko po potwierdzeniu przez pracownika**; dane w portalu trudno potem zmienić | w przygotowaniu |
+
+## Portal my Mitsubishi (API nieoficjalne)
+
+Ustalone 27.12.2026 na podstawie kodu strony portalu (tylko odczyt). Producent może je zmienić – aplikacja pokaże wtedy błąd.
+
+* logowanie: Keycloak `auth.my-mitsubishi.me`, realm `mtsb-pg`, klient `mtsb-pg-client-frontend`, grant `password`,
+* lista: `POST /installations/list` `{ request: { requestPage: { page, perPage }, filteringList, sortingList } }` → `{ response: { items, responsePage: { totalRows } } }`, perPage 10/25/50/100,
+* szczegóły: `GET /installations/{id}`, lista kontrolna: `GET /installations/product-parameters/{id}`,
+* statusy instalacji: UNDER_REGISTRATION, PENDING_APPROVAL, UNDER_EDITING, UNDER_EXTENSION, DELETED, APPROVED;
+  gwarancji: VALID, INSTALL_DELAY, INSPECTION_GAP (brak ciągłości przeglądów), EXPIRED.
+
+## Bezpieczeństwo
+
+* Login i hasło portalu wpisuje administrator w aplikacji (Ustawienia) – są zaszyfrowane w bazie, nie ma ich w kodzie ani w repozytorium.
+* Repozytorium jest publiczne: w kodzie i testach tylko dane fikcyjne.
+* Dostęp tylko dla osób z listy użytkowników; inwestycje, instalatorów i ustawienia zmienia administrator.
+* Historia operacji: kto, co i kiedy (bez haseł).
+
+## Praca lokalna i wdrożenie
+
+```
+npm test          # testy na atrapach (portal, Google, Claude)
+npm start         # http://localhost:5173 – strona + serwer na atrapach, logowanie „Zaloguj lokalnie”
+npm run wdroz     # wdrożenie Workera (Cloudflare)
+```
+
+Strona: GitHub Pages z gałęzi `main` (workflow `.github/workflows/pages.yml`).
