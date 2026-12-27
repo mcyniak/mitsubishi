@@ -8,7 +8,7 @@ const sluchaczeWylogowania = [];
 
 // Czynności na Dysku i w tabelach Google – serwer wykonuje je uprawnieniami zalogowanego pracownika.
 const AKCJE_GOOGLE = new Set([
-  'protokol.zarejestruj', 'protokol.pobierz', 'wpis.zapiszWTabeli', 'wpis.kandydaciWierszy',
+  'protokol.zarejestruj', 'protokol.pobierz', 'wpis.zapiszWTabeli', 'wpis.kandydaciWierszy', 'portal.zarejestruj',
   'inwestycje.karty', 'inwestycje.struktura', 'inwestycje.zapisz', 'inwestycje.przygotujKolumne', 'ustawienia.zapisz'
 ]);
 

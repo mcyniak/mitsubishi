@@ -145,7 +145,9 @@ export async function widok(el) {
       kartaProblemow(p, lista),
       a.odczyt ? kartaDanych(p, a, k) : null,
       kartaOdbioru(p, a, k, bledy),
-      p.zarejestrowano ? h('div', { class: 'info-ramka' }, 'Rejestracja instalacji w portalu my Mitsubishi (dane, jednostki, lista kontrolna) będzie dostępna w kolejnej wersji – odczyt protokołu jest już zapisany przy wpisie.') : null);
+      p.zarejestrowano && !p.zarejestrowano.rekord.portalId ? h('div', { class: 'karta' }, h('div', { class: 'karta-tresc wiersz-akcji' },
+        h('span', { style: { flex: 1 } }, 'Tej instalacji nie ma jeszcze w portalu my Mitsubishi. Zarejestruj ją: aplikacja uzupełni dane, jednostki i listę kontrolną z protokołu.'),
+        h('button', { class: 'przycisk glowny', onclick: () => { location.hash = '#/rejestracja?wpis=' + encodeURIComponent(p.zarejestrowano.rekord.id); } }, ikona('wyslij'), 'Zarejestruj w portalu'))) : null);
   }
 
   function podsumowanie(p, bledy, sprawdz) {

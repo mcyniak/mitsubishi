@@ -16,6 +16,7 @@ import { metaArkusza, czyFolder } from './google.js';
 import { synchronizujPortal, inwestycjaDlaInstalacji } from './synchronizacja.js';
 import { analizujProtokol, zarejestrujOdbior, zapiszWTabeli, kandydaciWierszy, pobierzProtokol, publicznyWpis } from './przeplywy.js';
 import { PYTANIA_ECODAN, WARTOSCI_ECODAN, WYBORY_ECODAN } from './odczyt.js';
+import { formularzRejestracji, zarejestrujWPortalu } from './rejestracja.js';
 
 const AKCJE_BEZ_SESJI = new Set(['logowanie', 'stan']);
 const AKCJE_ADMINA = new Set([
@@ -130,6 +131,8 @@ const AKCJE = {
   'protokol.pobierz': pobierzProtokol,
 
   'portal.odswiez': (u) => synchronizujPortal(u.email),
+  'portal.formularz': formularzRejestracji,
+  'portal.zarejestruj': zarejestrujWPortalu,
 
   'inwestycje.lista': async () => (await wczytajTabele('inwestycje')).map(publicznaInwestycja),
   'inwestycje.karty': (u, d) => kartyArkusza(d.url),

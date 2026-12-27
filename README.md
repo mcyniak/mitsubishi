@@ -20,7 +20,7 @@ Jeden link, bez instalacji: **https://mcyniak.github.io/mitsubishi/** (logowanie
 |---|---|---|
 | 1 | Rejestr wszystkich instalacji z portalu: status instalacji i gwarancji, nr gwarancji, adres, daty, jednostki z numerami seryjnymi; przypisanie do inwestycji; pulpit | gotowe |
 | 2 | Odbiór skanu „Protokołu uruchomienia systemu ECODAN”: odczyt (Claude), kontrola kompletności (strony, klient, adres, jednostki z numerami seryjnymi, pomiary CO/CWU, Tak/Nie, podpisy), dopasowanie do instalacji z portalu albo nowa instalacja, PDF na Dysk, „Nazwisko – data” w tabeli inwestycji | gotowe |
-| 3 | Rejestracja instalacji w portalu (dane podstawowe, jednostki, lista kontrolna 35 pytań) – **tylko po potwierdzeniu przez pracownika**; dane w portalu trudno potem zmienić | w przygotowaniu |
+| 3 | Rejestracja instalacji w portalu: dane podstawowe, jednostki z katalogu portalu, skan protokołu jako załącznik, lista kontrolna (propozycje z protokołu oznaczone „z protokołu” / „propozycja”), szkic albo zakończenie rejestracji – **tylko po potwierdzeniu przez pracownika i z kompletem wymaganych danych**; przerwaną rejestrację można dokończyć bez dublowania | gotowe (pierwsza prawdziwa rejestracja = test na żywo) |
 
 ## Portal my Mitsubishi (API nieoficjalne)
 
@@ -29,6 +29,10 @@ Ustalone 27.12.2026 na podstawie kodu strony portalu (tylko odczyt). Producent m
 * logowanie: Keycloak `auth.my-mitsubishi.me`, realm `mtsb-pg`, klient `mtsb-pg-client-frontend`, grant `password`,
 * lista: `POST /installations/list` `{ request: { requestPage: { page, perPage }, filteringList, sortingList } }` → `{ response: { items, responsePage: { totalRows } } }`, perPage 10/25/50/100,
 * szczegóły: `GET /installations/{id}`, lista kontrolna: `GET /installations/product-parameters/{id}`,
+* zapis (formularz „Dodawanie instalacji”, ciało `{ request: … }`, nagłówki `Source-Type: WEB`, `Lang-Code: PL`, `Version`):
+  `POST /installations` (dane podstawowe → id), `PUT /installations/products` (jednostki), `POST /installations/upload/param/attachment`
+  (multipart: `wrapper` + `file`), `PUT /installations/parameters?draft=true|false` (lista kontrolna), `PUT /installations/approve/{id}` (zakończenie),
+* słowniki: `POST /users/list/installers`, `GET /products/list/28` (katalog Ecodan),
 * statusy instalacji: UNDER_REGISTRATION, PENDING_APPROVAL, UNDER_EDITING, UNDER_EXTENSION, DELETED, APPROVED;
   gwarancji: VALID, INSTALL_DELAY, INSPECTION_GAP (brak ciągłości przeglądów), EXPIRED.
 

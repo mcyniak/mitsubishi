@@ -17,6 +17,9 @@ export const KONFIG = {
   MITSUBISHI_API: 'https://api.my-mitsubishi.me',
   MITSUBISHI_PORTAL: 'https://my-mitsubishi.me/',
   MITSUBISHI_STRONA: 100,             // portal pokazuje listę po 10/25/50/100
+  MITSUBISHI_WERSJA_STRONY: '0.3.88', // nagłówek Version, jak wysyła strona portalu (27.12.2026)
+  MITSUBISHI_URZADZENIE: 'flexipower-protokoly-serwer',   // nagłówek Device-Id
+  MITSUBISHI_GRUPA_ECODAN: 28,        // grupa produktów „Ecodan” (installationProductGroupId)
 
   ANTHROPIC_URL: 'https://api.anthropic.com/v1/messages',
   ANTHROPIC_WERSJA: '2026-10-21',
@@ -67,7 +70,7 @@ export const KOLUMNY_INSTALACJI = [
   'dataZakupu', 'dataMontazu', 'instalatorPortal', 'firmaInstalujaca', 'grupaProduktow',
   'jednostkiZewn', 'jednostkiWewn', 'modelZewn', 'snZewn', 'modelWewn', 'snWewn', 'etapow', 'utworzonoWPortalu',
   'instalatorId', 'instalator', 'dataOtrzymania', 'dataUruchomienia', 'kompletnosc', 'problemy',
-  'zrodlo', 'plikId', 'plikNazwa', 'plikHash', 'protokol',
+  'zrodlo', 'plikId', 'plikNazwa', 'plikHash', 'protokol', 'rejestracjaPortal',
   'arkuszStatus', 'arkuszKomorka', 'arkuszAdres', 'arkuszKlient', 'arkuszGmina',
   'uwagi', 'utworzono', 'zmieniono', 'zmienil', 'wersja'
 ];

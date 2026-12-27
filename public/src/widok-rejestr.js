@@ -131,6 +131,8 @@ export async function widok(el) {
           wyczysc(wynikAkcji, h('div', { class: 'wynik ' + (r.status === 'zapisano' ? 'ok' : 'uwaga') }, r.status === 'zapisano' ? `Zapisano „${r.tekst}” w komórce ${r.komorka}.` : (r.powod || 'Nie zapisano.')));
           if (r.status === 'zapisano') { wpisy = await wczytajRejestr(true); rysuj(); }
         }) }, ikona('tabela'), 'Zapisz w tabeli inwestycji') : null,
+        (!w.portalId && w.plikId) || (w.portalId && w.rejestracjaPortal && ((w.rejestracjaPortal.krok && w.rejestracjaPortal.krok !== 'gotowe') || (w.rejestracjaPortal.szkic && w.statusInstalacji === 'UNDER_REGISTRATION')))
+          ? h('button', { class: 'przycisk duch', onclick: () => { zamknijPanel(); location.hash = '#/rejestracja?wpis=' + encodeURIComponent(w.id); } }, ikona('wyslij'), w.portalId ? 'Dokończ rejestrację w portalu' : 'Zarejestruj w portalu') : null,
         h('button', { class: 'przycisk glowny', onclick: async (e) => {
           const b = e.currentTarget;
           if (!Object.keys(f).length) return zamknijPanel();

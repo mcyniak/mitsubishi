@@ -112,7 +112,7 @@ export async function przygotuj(opcje = {}) {
   const google = atrapaGoogle({ katalogArkuszy, katalogDysku: path.join(katalog, 'dysk') });
   google.dodajFolder(FOLDER, 'Protokoły testowe');
   const zewnetrzne = [];
-  const portal = atrapaMitsubishi({ instalacje: opcje.instalacje || INSTALACJE, dziennik: dziennikPortalu });
+  const portal = atrapaMitsubishi({ instalacje: opcje.instalacje || INSTALACJE, dziennik: dziennikPortalu, awaria: opcje.awaria });
   const env = {
     DB: utworzD1(),
     KLUCZ_GLOWNY: crypto.randomBytes(32).toString('base64'),

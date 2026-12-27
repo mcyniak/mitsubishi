@@ -32,6 +32,7 @@ export function publicznyWpis(r) {
   o.jednostkiZewn = bezpiecznyJSON(r.jednostkiZewn, []);
   o.jednostkiWewn = bezpiecznyJSON(r.jednostkiWewn, []);
   o.protokol = r.protokol ? 'tak' : '';   // pełny odczyt zostaje na serwerze (rejestracja w portalu)
+  o.rejestracjaPortal = bezpiecznyJSON(r.rejestracjaPortal, null);
   o.etap = etapWpisu(r);
   return o;
 }

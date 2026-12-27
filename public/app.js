@@ -9,6 +9,7 @@ const WIDOKI = [
   { id: 'pulpit', nazwa: 'Pulpit', ikona: 'pulpit', modul: './src/widok-pulpit.js' },
   { id: 'dodaj', nazwa: 'Dodaj protokół', ikona: 'dodaj', modul: './src/widok-dodaj.js' },
   { id: 'rejestr', nazwa: 'Rejestr instalacji', ikona: 'rejestr', modul: './src/widok-rejestr.js' },
+  { id: 'rejestracja', nazwa: 'Rejestracja w portalu', ikona: 'wyslij', modul: './src/widok-rejestracja.js', ukryty: true },
   { id: 'inwestycje', nazwa: 'Inwestycje', ikona: 'inwestycje', modul: './src/widok-inwestycje.js' },
   { id: 'instalatorzy', nazwa: 'Instalatorzy', ikona: 'instalatorzy', modul: './src/widok-instalatorzy.js' },
   { id: 'ustawienia', nazwa: 'Ustawienia administratora', ikona: 'ustawienia', modul: './src/widok-ustawienia.js', admin: true }
@@ -92,7 +93,7 @@ function uklad() {
   const imie = (S.uzytkownik.imie || S.uzytkownik.email);
   synchroEl = h('span', { class: 'synchro' });
   nawigacja = h('nav', { class: 'nawigacja', 'aria-label': 'Sekcje aplikacji' },
-    WIDOKI.filter((w) => !w.admin || czyAdmin()).map((w) => h('a', { href: '#/' + w.id, 'data-widok': w.id }, ikona(w.ikona), w.nazwa)),
+    WIDOKI.filter((w) => !w.ukryty && (!w.admin || czyAdmin())).map((w) => h('a', { href: '#/' + w.id, 'data-widok': w.id }, ikona(w.ikona), w.nazwa)),
     h('div', { class: 'odstep' }),
     h('div', { class: 'wersja' }, 'Wersja ' + KONFIG.WERSJA + ' · serwer ' + (S.wersja || '?')));
   obszar = h('main', { class: 'tresc', id: 'tresc' });

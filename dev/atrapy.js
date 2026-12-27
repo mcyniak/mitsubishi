@@ -16,13 +16,49 @@ const tekstCiala = async (init) => (!init || init.body == null ? '' : typeof ini
 
 /* ---------- portal my Mitsubishi ---------- */
 
+let nrOpcji = 900;
+const opcje = (...etykiety) => etykiety.map((e) => ({ id: nrOpcji++, label: { PL: e, EN: e } }));
+const def = (id, unitType, type, nazwa, required, o = []) => ({ id, name: { PL: nazwa, EN: nazwa }, type, unitType, isGlobalParameter: true, installation: { required, visible: true }, inspection: { required: false, visible: false }, options: o, productGroupId: unitType === 'OUTDOOR' ? 28 : 29, tooltip: { PL: '', EN: '' } });
+const TAK_NIE = () => opcje('Tak', 'Nie');
+/** Lista kontrolna jak w portalu (identyfikatory pytań jak w portalu; identyfikatory odpowiedzi – fikcyjne). */
+export const DEFINICJE_PORTALU = [
+  def(1221, 'OUTDOOR', 'SELECT', 'Zapewniono minimalną, wymaganą przestrzeń wokół jednostki zewnętrznej?', true, TAK_NIE()),
+  def(1222, 'OUTDOOR', 'SELECT', 'Jednostka zewnętrzna zamontowana na stabilnej podstawie i wypoziomowana?', true, TAK_NIE()),
+  def(1223, 'OUTDOOR', 'SELECT', 'Jednostka zewnętrzna zamontowana powyżej strefy zalegania śniegu?', true, TAK_NIE()),
+  def(1224, 'OUTDOOR', 'SELECT', 'Odprowadzenie kondensatu z jednostki zewnętrznej', true, opcje('Odprowadzenie do gruntu', 'Odprowadzenie do rury odpływowej')),
+  def(1226, 'OUTDOOR', 'NUMBER', 'Długość instalacji freonowej między jednostką wewnętrzną a zewnętrzną', true),
+  def(1227, 'OUTDOOR', 'NUMBER', 'Dodatkowo dodana ilość czynnika chłodniczego', true),
+  def(1228, 'OUTDOOR', 'SELECT', 'Kontrola parametrów chłodniczych (kody żądania w sterowniku)', true, opcje('Wykonano', 'Nie wykonano')),
+  def(1229, 'OUTDOOR', 'ATTACHMENT', 'Zdjęcie jednostki zewnętrznej (po instalacji)', false),
+  def(1230, 'OUTDOOR', 'SELECT', 'Potwierdzam prawidłowość działania urządzeń', true, TAK_NIE()),
+  def(1484, 'OUTDOOR', 'TEXT', 'Uwagi dot. jednostki zewnętrznej', false),
+  def(1234, 'INDOOR', 'SELECT', 'Rodzaj systemu grzewczego', true, opcje('Układ bezpośredni', 'Bufor (równolegle)', 'Bufor (szeregowo)')),
+  def(1236, 'INDOOR', 'SELECT', 'Jakie funkcje realizuje system grzewczy?', true, opcje('Tylko CO', 'Tylko CWU', 'CO i CWU')),
+  def(1237, 'INDOOR', 'SELECT', 'Liczba obsługiwanych stref w budynku', true, opcje('Jedna strefa', 'Dwie strefy', 'Sterowanie wielostrefowe')),
+  def(1239, 'INDOOR', 'SELECT', 'Strefa 2 sterowana przez (wybierz "Brak" jeśli strefa 2 nie występuje)', true, opcje('Główny sterownik PC', 'Termostat bezprzewodowy PAR-WT', 'Sterownik zewnętrzny', 'Brak')),
+  def(1241, 'INDOOR', 'NUMBER', 'Pojemność zbiornika CWU', true),
+  def(1250, 'INDOOR', 'NUMBER', 'Przepływ wody grzewczej w trybie CO (kod żądania: 540)', true),
+  def(1252, 'INDOOR', 'SELECT', 'Sprawdzono prawidłowy montaż i działanie karty SD', true, opcje('Działa', 'Nie działa')),
+  def(1525, 'INDOOR', 'ATTACHMENT', 'Ogólne zdjęcie instalacji (kotłownia, rurociągi, rozdzielacze)', false),
+  def(1526, 'INDOOR', 'SELECT', 'Potwierdzam prawidłowość działania urządzeń', true, TAK_NIE())
+];
+
+export const KATALOG_PORTALU = [
+  { id: 1756, name: 'PUZ-SHWM100YAA.TR', unitType: 'OUTDOOR' }, { id: 1757, name: 'PUZ-SHWM80YAA', unitType: 'OUTDOOR' },
+  { id: 2076, name: 'ERST20F-YM9E.UK', unitType: 'INDOOR' }, { id: 2077, name: 'EHST20D-YM9D', unitType: 'INDOOR' }
+];
+
 /**
- * Atrapa portalu my Mitsubishi: logowanie Keycloak (grant „password”) + lista instalacji.
- * instalacje = tablica jak pozycje z POST /installations/list. Zapisy NIGDY nie wychodzą do prawdziwego portalu.
- * opcje.haslo – jedyne poprawne hasło (domyślnie „atrapa”), dziennik – lista wywołań.
+ * Atrapa portalu my Mitsubishi: logowanie Keycloak (grant „password”), lista i szczegóły instalacji, oraz zapisy
+ * formularza „Dodawanie instalacji” (instalacja, jednostki, załącznik, lista kontrolna, zakończenie) – tylko w pamięci.
+ * opcje.awaria = { krok: 'products' | 'parameters' | 'approve' | 'create', razy } – symulacja błędu portalu.
  */
-export function atrapaMitsubishi({ instalacje = [], haslo = 'atrapa', dziennik = [], waznoscTokenu = 300 } = {}) {
-  const stan = { instalacje: JSON.parse(JSON.stringify(instalacje)), tokeny: new Set() };
+export function atrapaMitsubishi({ instalacje = [], haslo = 'atrapa', dziennik = [], waznoscTokenu = 300, awaria = null } = {}) {
+  const stan = { instalacje: JSON.parse(JSON.stringify(instalacje)), tokeny: new Set(), zapisy: [], parametry: {}, produkty: {}, zalaczniki: [], awaria: awaria ? { ...awaria } : null };
+  const FIRMA = { id: 3000, name: 'Firma Testowa', taxId: '0000000000' };
+  const blad = (kod, message) => odpowiedz(kod, { message });
+  if (stan.awaria && stan.awaria.razy == null) stan.awaria.razy = 1;
+  const awariaKroku = (krok) => { const a = stan.awaria; if (a && a.krok === krok && a.razy > 0) { a.razy--; return true; } return false; };
   const f = async function (url, init = {}) {
     if (/^https:\/\/auth\.my-mitsubishi\.me\//.test(url)) {
       const q = new URLSearchParams(await tekstCiala(init));
@@ -35,17 +71,106 @@ export function atrapaMitsubishi({ instalacje = [], haslo = 'atrapa', dziennik =
     }
     if (!/^https:\/\/api\.my-mitsubishi\.me\//.test(url)) return null;
     const u = new URL(url);
+    const metoda = init.method || 'GET';
     const tok = naglowek(init, 'authorization').replace(/^Bearer /, '');
-    dziennik.push((init.method || 'GET') + ' ' + u.pathname);
+    dziennik.push(metoda + ' ' + u.pathname);
     if (!stan.tokeny.has(tok)) return odpowiedz(401, { message: 'Unauthorized' });
-    if (u.pathname === '/installations/list' && init.method === 'POST') {
-      const z = JSON.parse(await tekstCiala(init)).request;
+    if (naglowek(init, 'lang-code') !== 'PL' || naglowek(init, 'source-type') !== 'WEB') return blad(400, 'Missing headers');
+    const cialo = async () => { const t = await tekstCiala(init); const j = t ? JSON.parse(t) : {}; if (!j.request) throw new Error('Atrapa: brak opakowania request'); return j.request; };
+    const inst = (id) => stan.instalacje.find((x) => String(x.id) === String(id));
+
+    if (u.pathname === '/installations/list' && metoda === 'POST') {
+      const z = await cialo();
       const { page, perPage } = z.requestPage;
-      if (![10, 25, 50, 100].includes(perPage)) return odpowiedz(400, { message: 'perPage' });
-      const l = stan.instalacje;
+      if (![10, 25, 50, 100].includes(perPage)) return blad(400, 'perPage');
+      const l = stan.instalacje.filter((x) => x.status !== 'DELETED');
       return odpowiedz(200, { response: { items: l.slice((page - 1) * perPage, page * perPage), responsePage: { page, perPage, totalPages: Math.ceil(l.length / perPage), totalRows: l.length } } });
     }
-    return odpowiedz(404, { message: 'Not found' });
+    if (u.pathname === '/users/list/installers' && metoda === 'POST') {
+      return odpowiedz(200, { response: { items: [
+        { id: 7001, installerId: 501, installerFirstName: 'Jan', installerLastName: 'Monter', isActive: true, userStatus: 'ACTIVE' },
+        { id: 7002, installerId: 502, installerFirstName: 'Adam', installerLastName: 'Serwisant', isActive: true, userStatus: 'ACTIVE' }
+      ], responsePage: { page: 1, perPage: 500, totalPages: 1, totalRows: 2 } } });
+    }
+    let m;
+    if ((m = /^\/products\/list\/(\d+)$/.exec(u.pathname))) return odpowiedz(200, { response: +m[1] === 28 ? KATALOG_PORTALU : [] });
+    if ((m = /^\/installations\/product-parameters\/(\d+)$/.exec(u.pathname))) {
+      if (!inst(m[1])) return blad(404, 'Not found');
+      return odpowiedz(200, { response: { generalParameterList: DEFINICJE_PORTALU, productParameterList: (stan.produkty[m[1]] || []).map((p, i) => ({ id: +m[1] * 100 + i, productDefinitionId: p.productDefinitionId, serialNumber: p.serialNumber, productGroupParameterList: [] })) } });
+    }
+    if (u.pathname === '/installations' && metoda === 'POST') {
+      if (awariaKroku('create')) return blad(500, 'Internal error');
+      const z = await cialo();
+      const a = z.address || {}, it = z.iteration || {};
+      if (!z.projectName || !a.street || !a.houseNumber || !a.postalCode || !a.city || !a.province || !it.installationDate || !it.purchaseDate || !it.installerId || z.installationCompanyId !== FIRMA.id) return blad(400, 'Validation failed');
+      const id = 90000 + stan.instalacje.length;
+      stan.zapisy.push({ krok: 'create', id, z });
+      stan.instalacje.unshift({
+        id, projectName: z.projectName, warrantyNumber: '2612' + String(id).slice(-5), status: 'UNDER_REGISTRATION', warrantyStatus: null,
+        installationCompanyName: FIRMA.name, addressCity: a.city, addressStreet: a.street, addressProvince: a.province, addressHouseNumber: a.houseNumber,
+        installationProductGroupId: 28, installationProductGroupName: 'Ecodan', purchaseDate: it.purchaseDate, installationDate: it.installationDate,
+        installerFirstName: 'Jan', installerLastName: 'Monter', createDateTime: '2026-12-27T12:00:00.000', warrantyExpirationDate: null,
+        internalProductResponseList: [], externalProductResponseList: [], iterationCount: 1, _postalCode: a.postalCode
+      });
+      return odpowiedz(200, { response: { id } });
+    }
+    if (u.pathname === '/installations/products' && metoda === 'PUT') {
+      if (awariaKroku('products')) return blad(500, 'Internal error');
+      const z = await cialo();
+      const i = inst(z.installationId);
+      if (!i || z.installationProductGroupId !== 28 || !Array.isArray(z.installedProductList) || !z.installedProductList.length) return blad(400, 'Validation failed');
+      for (const p of z.installedProductList) if (!KATALOG_PORTALU.some((k) => k.id === p.productDefinitionId) || !p.serialNumber) return blad(400, 'Unknown product');
+      stan.produkty[i.id] = z.installedProductList;
+      stan.zapisy.push({ krok: 'products', id: i.id, z });
+      const nazwa = (p) => KATALOG_PORTALU.find((k) => k.id === p.productDefinitionId);
+      i.externalProductResponseList = z.installedProductList.filter((p) => nazwa(p).unitType === 'OUTDOOR').map((p) => ({ externalDeviceModel: nazwa(p).name, externalDeviceSerialNumber: p.serialNumber }));
+      i.internalProductResponseList = z.installedProductList.filter((p) => nazwa(p).unitType === 'INDOOR').map((p) => ({ internalDeviceModel: nazwa(p).name, internalDeviceSerialNumber: p.serialNumber }));
+      return odpowiedz(200, { response: { ok: true } });
+    }
+    if (u.pathname === '/installations/upload/param/attachment' && metoda === 'POST') {
+      const fd = init.body;
+      const w = JSON.parse(fd.get('wrapper')).request;
+      const plik = fd.get('file');
+      if (!inst(w.installationId) || !DEFINICJE_PORTALU.some((d) => d.id === w.parameterDefinitionId && d.type === 'ATTACHMENT') || !plik) return blad(400, 'Validation failed');
+      const fileName = 'zalacznik-' + stan.zalaczniki.length + '.pdf';
+      stan.zalaczniki.push({ ...w, fileName, rozmiar: plik.size });
+      return odpowiedz(200, { response: { fileName } });
+    }
+    if (u.pathname === '/installations/parameters' && metoda === 'PUT') {
+      if (awariaKroku('parameters')) return blad(500, 'Internal error');
+      const z = await cialo();
+      const i = inst(z.installationId);
+      if (!i || !stan.produkty[i.id]) return blad(400, 'Products required');
+      const szkic = u.searchParams.get('draft') === 'true';
+      const wart = Object.fromEntries((z.globalParametersChangeSet || []).map((x) => [x.parameterDefinitionId, x.value]));
+      for (const x of z.globalParametersChangeSet || []) {
+        const d = DEFINICJE_PORTALU.find((y) => y.id === x.parameterDefinitionId);
+        if (!d || x.unitType !== d.unitType || x.id !== 0) return blad(400, 'Unknown parameter');
+        if (d.type === 'SELECT' && !d.options.some((o) => String(o.id) === x.value)) return blad(400, 'Unknown option');
+      }
+      if (!szkic) for (const d of DEFINICJE_PORTALU) if (d.installation.required && !wart[d.id]) return blad(400, 'Required parameter missing: ' + d.id);
+      stan.parametry[i.id] = { wart, szkic };
+      stan.zapisy.push({ krok: 'parameters', id: i.id, szkic, z });
+      return odpowiedz(200, { response: { ok: true } });
+    }
+    if ((m = /^\/installations\/approve\/(\d+)$/.exec(u.pathname)) && metoda === 'PUT') {
+      if (awariaKroku('approve')) return blad(500, 'Internal error');
+      const i = inst(m[1]);
+      if (!i || !stan.parametry[i.id] || stan.parametry[i.id].szkic) return blad(400, 'Parameters not complete');
+      i.status = 'APPROVED'; i.warrantyStatus = 'VALID'; i.warrantyExpirationDate = '2031-12-27';
+      stan.zapisy.push({ krok: 'approve', id: i.id });
+      return odpowiedz(200, { response: { ok: true } });
+    }
+    if ((m = /^\/installations\/(\d+)$/.exec(u.pathname)) && metoda === 'GET') {
+      const i = inst(m[1]);
+      if (!i) return blad(404, 'Not found');
+      return odpowiedz(200, { response: {
+        id: i.id, projectName: i.projectName, warrantyNumber: i.warrantyNumber, status: i.status, warrantyStatus: i.warrantyStatus,
+        address: { city: i.addressCity, street: i.addressStreet, houseNumber: i.addressHouseNumber, postalCode: i._postalCode || '99-999', province: i.addressProvince },
+        companyAssignments: [{ id: 1, company: FIRMA }], iterations: [{ id: 1, installer: { id: 501 }, installerCompany: FIRMA, products: [] }], globalParameterList: []
+      } });
+    }
+    return blad(404, 'Not found');
   };
   f.stan = stan;
   return f;

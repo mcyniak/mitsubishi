@@ -44,19 +44,38 @@ export async function tokenMitsubishi(wymusNowy) {
   return j.access_token;
 }
 
-/** Jedno zapytanie do API portalu; przy 401 loguje się ponownie (raz). */
-async function zapytanie(metoda, sciezka, cialo) {
+// Nagłówki, które wysyła strona portalu (Source-Type, Lang-Code, Version); Device-Id – stały identyfikator serwera.
+const NAGLOWKI_PORTALU = { 'Source-Type': 'WEB', 'Lang-Code': 'PL', Version: KONFIG.MITSUBISHI_WERSJA_STRONY, 'Device-Id': KONFIG.MITSUBISHI_URZADZENIE };
+
+/** Czytelny opis błędu z odpowiedzi portalu (komunikaty walidacji), bez danych osobowych w logach aplikacji. */
+function opisBleduPortalu(j) {
+  if (!j || typeof j !== 'object') return '';
+  const r = j.response && typeof j.response === 'object' ? j.response : j;
+  const teksty = [];
+  ['message', 'errorMessage', 'error', 'description', 'title'].forEach((k) => { if (typeof r[k] === 'string') teksty.push(r[k]); });
+  if (Array.isArray(r.errors)) r.errors.forEach((e) => teksty.push(typeof e === 'string' ? e : (e && (e.message || e.code)) || ''));
+  else if (r.errors && typeof r.errors === 'object') Object.entries(r.errors).forEach(([k, v]) => teksty.push(k + ': ' + [].concat(v).join(', ')));
+  return teksty.filter(Boolean).join('; ').slice(0, 400);
+}
+
+/**
+ * Jedno zapytanie do API portalu; przy 401 loguje się ponownie (raz).
+ * cialo – obiekt wysyłany jak w portalu ({ request: cialo }); formularz – FormData (pliki).
+ */
+async function zapytanie(metoda, sciezka, cialo, opcje = {}) {
   for (let proba = 0; proba < 2; proba++) {
-    const init = { method: metoda, headers: { Authorization: 'Bearer ' + await tokenMitsubishi(proba > 0), Accept: 'application/json', 'Accept-Language': 'pl' } };
-    if (cialo !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(cialo); }
+    const init = { method: metoda, headers: { Authorization: 'Bearer ' + await tokenMitsubishi(proba > 0), Accept: 'application/json', ...NAGLOWKI_PORTALU } };
+    if (opcje.formularz) init.body = opcje.formularz();
+    else if (cialo !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opcje.surowe ? cialo : { request: cialo }); }
     const odp = await pobierz(KONFIG.MITSUBISHI_API + sciezka, init);
     const tekst = await odp.text();
     if (odp.status === 401 && proba === 0) continue;
-    if (odp.status < 200 || odp.status >= 300) {
-      console.error('Mitsubishi ' + metoda + ' ' + sciezka + ' -> ' + odp.status + ': ' + tekst.slice(0, 500));
-      throw new BladAplikacji('Portal Mitsubishi odrzucił zapytanie (kod ' + odp.status + '). Spróbuj ponownie za chwilę.', 'mitsubishi', { kod: odp.status });
-    }
     const j = bezpiecznyJSON(tekst, null);
+    if (odp.status < 200 || odp.status >= 300) {
+      console.error('Mitsubishi ' + metoda + ' ' + sciezka.split('?')[0] + ' -> ' + odp.status + ': ' + tekst.slice(0, 500));
+      const opis = opisBleduPortalu(j);
+      throw new BladAplikacji('Portal Mitsubishi odrzucił zapytanie (kod ' + odp.status + ')' + (opis ? ': ' + opis : '. Spróbuj ponownie za chwilę.'), 'mitsubishi', { kod: odp.status, opis });
+    }
     return j && Object.prototype.hasOwnProperty.call(j, 'response') ? j.response : j;
   }
   throw new BladAplikacji('Nie udało się zalogować do portalu Mitsubishi.', 'mitsubishi_logowanie');
@@ -64,9 +83,7 @@ async function zapytanie(metoda, sciezka, cialo) {
 
 /** Jedna strona listy instalacji (jak tabela „Instalacje” w portalu). */
 export async function listaInstalacji(strona = 1, naStrone = KONFIG.MITSUBISHI_STRONA, filtry = []) {
-  const r = await zapytanie('POST', '/installations/list', {
-    request: { requestPage: { page: strona, perPage: naStrone }, filteringList: filtry, sortingList: [] }
-  }) || {};
+  const r = await zapytanie('POST', '/installations/list', { requestPage: { page: strona, perPage: naStrone }, filteringList: filtry, sortingList: [] }) || {};
   const pozycje = r.items || [];
   const razem = +((r.responsePage && r.responsePage.totalRows) || 0);   // { page, perPage, totalPages, totalRows }
   return { pozycje, razem };
@@ -112,4 +129,58 @@ export function skrotInstalacji(p) {
     modelWewn: wewn.map((x) => x.model).join(', '), snWewn: wewn.map((x) => x.sn).join(', '),
     etapow: String(p.iterationCount || ''), utworzonoWPortalu: String(p.createDateTime || '').slice(0, 19)
   };
+}
+
+/* ---------- rejestracja instalacji (zapis w portalu – tylko na wyraźne polecenie pracownika) ---------- */
+
+/** Instalatorzy firmy w portalu (pole „Instalator” w formularzu dodawania). */
+export async function instalatorzyPortalu() {
+  const r = await zapytanie('POST', '/users/list/installers', { requestPage: { page: 1, perPage: 500 }, filteringList: [], sortingList: [] }) || {};
+  return (r.items || []).map((x) => ({ installerId: x.installerId, imie: x.installerFirstName || '', nazwisko: x.installerLastName || '', aktywny: x.isActive !== false && x.userStatus !== 'INACTIVE' }));
+}
+
+/** Katalog urządzeń grupy produktów (Ecodan = 28): [{ id, name, unitType }]. */
+export async function produktyGrupy(grupa) {
+  const r = await zapytanie('GET', '/products/list/' + encodeURIComponent(grupa));
+  return Array.isArray(r) ? r : (r && r.items) || [];
+}
+
+/** Krok 1: dane podstawowe (jak „Zapisz i przejdź dalej”). Zwraca nową instalację (id). */
+export function utworzInstalacjeMitsubishi(main) {
+  return zapytanie('POST', '/installations', main);
+}
+
+/** Krok 2: jednostki zewnętrzne i wewnętrzne z numerami seryjnymi. */
+export function zapiszJednostkiMitsubishi(installationId, grupa, jednostki) {
+  return zapytanie('PUT', '/installations/products', {
+    installationId, installationProductGroupId: grupa,
+    installedProductList: jednostki.map((j) => ({ serialNumber: j.serialNumber, productDefinitionId: j.productDefinitionId }))
+  });
+}
+
+/** Załącznik do pytania listy kontrolnej (np. skan protokołu). Zwraca nazwę pliku nadaną przez portal. */
+export async function wyslijZalacznikMitsubishi(installationId, parameterDefinitionId, nazwaPliku, bajty, typ = 'application/pdf') {
+  const r = await zapytanie('POST', '/installations/upload/param/attachment', undefined, {
+    formularz: () => {
+      const fd = new FormData();
+      fd.append('wrapper', JSON.stringify({ request: { installationId, parameterDefinitionId } }));
+      fd.append('file', new Blob([bajty], { type: typ }), nazwaPliku);
+      return fd;
+    }
+  });
+  return (r && (r.fileName || r.name)) || '';
+}
+
+/** Krok 3: odpowiedzi listy kontrolnej. szkic = true – jak „Zapisz” bez zakończenia. */
+export function zapiszParametryMitsubishi(installationId, odpowiedzi, szkic) {
+  return zapytanie('PUT', '/installations/parameters?draft=' + (szkic ? 'true' : 'false'), {
+    installationId,
+    globalParametersChangeSet: odpowiedzi.map((o) => ({ id: 0, parameterDefinitionId: o.parameterDefinitionId, unitType: o.unitType, value: String(o.value) })),
+    productParametersChangeSet: []
+  });
+}
+
+/** Zakończenie rejestracji (jak ostatni przycisk w portalu) – instalacja trafia do zatwierdzenia / dostaje gwarancję. */
+export function zakonczRejestracjeMitsubishi(installationId) {
+  return zapytanie('PUT', '/installations/approve/' + encodeURIComponent(installationId));
 }

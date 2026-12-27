@@ -29,7 +29,7 @@ export function etapWpisu(r) {
 
 /**
  * Inwestycja dla instalacji: gmina z listy inwestycji = miasto z portalu albo pierwsze słowo nazwy projektu
- * (w portalu nazwy są zwykle „Ślesin Polna 5”, a miasto bywa miejscowością, np. „Licheń”). Tylko jednoznacznie.
+ * (w portalu nazwy są zwykle „Gmina Ulica 5”, a miasto bywa sąsiednią miejscowością). Tylko jednoznacznie.
  */
 export function inwestycjaDlaInstalacji(s, inwestycje) {
   const aktywne = inwestycje.filter((i) => i.aktywna !== 'nie');
