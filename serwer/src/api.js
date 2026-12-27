@@ -2,7 +2,7 @@
  * Akcje API. Strona (GitHub Pages) wysyła POST z treścią JSON { akcja, sesja, dane, google }
  * jako text/plain (bez preflight CORS). Odpowiedź: { ok: true, wynik } albo { ok: false, blad, kod }.
  */
-import { KONFIG, KOLUMNY_INSTALACJI, STATUSY_INSTALACJI, STATUSY_GWARANCJI, ETAPY } from './konfig.js';
+import { KONFIG, STATUSY_INSTALACJI, STATUSY_GWARANCJI, ETAPY } from './konfig.js';
 import { kontekst } from './kontekst.js';
 import { BladAplikacji, bezpiecznyJSON, idZLinkuGoogle, listaZTekstu, normalizuj, nowyId, numerKolumny, terazISO } from './narzedzia.js';
 import {
@@ -13,7 +13,9 @@ import { zalogujTokenemGoogle, sprawdzSesje, wymagajAdmina, wlasciciel, clientId
 import { listaInstalacji, zapomnijTokenMitsubishi } from './mitsubishi.js';
 import { idArkuszaZLinku, kartyArkusza, strukturaKarty, przygotujKolumneProtokolu } from './arkusze.js';
 import { metaArkusza, czyFolder } from './google.js';
-import { synchronizujPortal, inwestycjaDlaInstalacji, etapWpisu } from './synchronizacja.js';
+import { synchronizujPortal, inwestycjaDlaInstalacji } from './synchronizacja.js';
+import { analizujProtokol, zarejestrujOdbior, zapiszWTabeli, kandydaciWierszy, pobierzProtokol, publicznyWpis } from './przeplywy.js';
+import { PYTANIA_ECODAN, WARTOSCI_ECODAN, WYBORY_ECODAN } from './odczyt.js';
 
 const AKCJE_BEZ_SESJI = new Set(['logowanie', 'stan']);
 const AKCJE_ADMINA = new Set([
@@ -75,17 +77,6 @@ export function publicznaInwestycja(i) {
   };
 }
 
-export function publicznyWpis(r) {
-  if (!r) return null;
-  const o = {};
-  KOLUMNY_INSTALACJI.forEach((k) => { o[k] = r[k] == null ? '' : r[k]; });
-  o.problemy = bezpiecznyJSON(r.problemy, []);
-  o.jednostkiZewn = bezpiecznyJSON(r.jednostkiZewn, []);
-  o.jednostkiWewn = bezpiecznyJSON(r.jednostkiWewn, []);
-  o.etap = etapWpisu(r);
-  return o;
-}
-
 /** Pola wpisu, które pracownik może poprawić w rejestrze (dane z portalu nadpisuje synchronizacja). */
 const POLA_EDYTOWALNE = ['inwestycjaId', 'instalatorId', 'klient', 'uwagi', 'dataOtrzymania', 'dataUruchomienia'];
 
@@ -120,6 +111,7 @@ const AKCJE = {
   start: async (u) => ({
     uzytkownik: u, wersja: KONFIG.WERSJA, konfiguracja: await stanKonfiguracji(),
     statusy: STATUSY_INSTALACJI, statusyGwarancji: STATUSY_GWARANCJI, etapy: ETAPY, portal: KONFIG.MITSUBISHI_PORTAL,
+    formularz: { pytania: PYTANIA_ECODAN, wartosci: WARTOSCI_ECODAN, wybory: WYBORY_ECODAN },
     inwestycje: (await wczytajTabele('inwestycje')).map(publicznaInwestycja),
     instalatorzy: (await wczytajTabele('instalatorzy')).map(publicznyInstalator)
   }),
@@ -130,6 +122,12 @@ const AKCJE = {
   }),
 
   'wpis.edytuj': edytujWpis,
+  'wpis.zapiszWTabeli': zapiszWTabeli,
+  'wpis.kandydaciWierszy': kandydaciWierszy,
+
+  'protokol.analizuj': analizujProtokol,
+  'protokol.zarejestruj': zarejestrujOdbior,
+  'protokol.pobierz': pobierzProtokol,
 
   'portal.odswiez': (u) => synchronizujPortal(u.email),
 

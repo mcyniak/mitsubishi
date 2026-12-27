@@ -19,7 +19,7 @@ Jeden link, bez instalacji: **https://mcyniak.github.io/mitsubishi/** (logowanie
 | Etap | Zakres | Stan |
 |---|---|---|
 | 1 | Rejestr wszystkich instalacji z portalu: status instalacji i gwarancji, nr gwarancji, adres, daty, jednostki z numerami seryjnymi; przypisanie do inwestycji; pulpit | gotowe |
-| 2 | Odbiór skanu „Protokołu uruchomienia systemu ECODAN”: odczyt (Claude), kontrola kompletności, PDF na Dysk, „Nazwisko – data” w tabeli inwestycji | w przygotowaniu |
+| 2 | Odbiór skanu „Protokołu uruchomienia systemu ECODAN”: odczyt (Claude), kontrola kompletności (strony, klient, adres, jednostki z numerami seryjnymi, pomiary CO/CWU, Tak/Nie, podpisy), dopasowanie do instalacji z portalu albo nowa instalacja, PDF na Dysk, „Nazwisko – data” w tabeli inwestycji | gotowe |
 | 3 | Rejestracja instalacji w portalu (dane podstawowe, jednostki, lista kontrolna 35 pytań) – **tylko po potwierdzeniu przez pracownika**; dane w portalu trudno potem zmienić | w przygotowaniu |
 
 ## Portal my Mitsubishi (API nieoficjalne)

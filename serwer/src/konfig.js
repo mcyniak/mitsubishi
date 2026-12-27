@@ -67,7 +67,7 @@ export const KOLUMNY_INSTALACJI = [
   'dataZakupu', 'dataMontazu', 'instalatorPortal', 'firmaInstalujaca', 'grupaProduktow',
   'jednostkiZewn', 'jednostkiWewn', 'modelZewn', 'snZewn', 'modelWewn', 'snWewn', 'etapow', 'utworzonoWPortalu',
   'instalatorId', 'instalator', 'dataOtrzymania', 'dataUruchomienia', 'kompletnosc', 'problemy',
-  'zrodlo', 'plikId', 'plikNazwa', 'plikHash',
+  'zrodlo', 'plikId', 'plikNazwa', 'plikHash', 'protokol',
   'arkuszStatus', 'arkuszKomorka', 'arkuszAdres', 'arkuszKlient', 'arkuszGmina',
   'uwagi', 'utworzono', 'zmieniono', 'zmienil', 'wersja'
 ];

@@ -1,6 +1,7 @@
 // Rejestr instalacji: wszystkie instalacje z portalu my Mitsubishi + odbiory protokołów, filtry, szczegóły i edycja.
 import { api } from './api.js';
-import { h, wyczysc, ikona, komunikat, znaczek, dataPL, dataCzasPL, KOLORY_ETAPOW, KOLORY_STATUSOW, KOLORY_GWARANCJI } from './ui.js';
+import { h, wyczysc, ikona, komunikat, znaczek, dataPL, dataCzasPL, buforZBase64, KOLORY_ETAPOW, KOLORY_STATUSOW, KOLORY_GWARANCJI } from './ui.js';
+import { otworzPdf, pokazStrone } from './pdf.js';
 import { S, wczytajRejestr, zaktualizujWpis, nazwaEtapu, nazwaStatusu, nazwaGwarancji, inwestycja } from './stan.js';
 
 export async function widok(el) {
@@ -80,6 +81,12 @@ export async function widok(el) {
       return h('label', { class: 'pole' }, h('span', {}, nazwa), wejscie);
     };
     const wynikAkcji = h('div');
+    const akcja = async (przycisk, fn) => {
+      przycisk.disabled = true;
+      try { await fn(); } catch (e) { wyczysc(wynikAkcji, h('div', { class: 'wynik blad' }, e.message)); }
+      przycisk.disabled = false;
+    };
+    const problemy = Array.isArray(w.problemy) ? w.problemy : [];
     const jednostki = (lista) => (lista || []).length ? lista.map((j) => j.model + (j.sn ? ' (nr ' + j.sn + ')' : '')).join('; ') : '–';
     const linkPortalu = w.portalId ? S.portal + 'installations/preview/' + encodeURIComponent(w.portalId) : '';
 
@@ -100,7 +107,8 @@ export async function widok(el) {
           h('dt', {}, 'Jednostki wewnętrzne'), h('dd', {}, jednostki(w.jednostkiWewn)),
           h('dt', {}, 'Instalator (portal)'), h('dd', {}, [w.instalatorPortal, w.firmaInstalujaca].filter(Boolean).join(' · ') || '–'),
           h('dt', {}, 'W portalu od'), h('dd', {}, dataCzasPL(w.utworzonoWPortalu) || '–', w.etapow && w.etapow !== '1' ? ` · etapów instalacji: ${w.etapow}` : ''),
-          w.plikNazwa ? [h('dt', {}, 'Protokół (Dysk)'), h('dd', {}, w.plikNazwa)] : null),
+          w.plikNazwa ? [h('dt', {}, 'Protokół (Dysk)'), h('dd', {}, w.plikNazwa + ' · odebrany ' + dataPL(w.dataOtrzymania) + (w.instalator ? ' od ' + w.instalator : '') + (w.kompletnosc ? ' · ' + w.kompletnosc : ''))] : null),
+        problemy.length ? h('div', { class: 'problemy' }, problemy.slice(0, 12).map((p) => h('div', { class: 'problem ' + p.poziom }, ikona(p.poziom === 'blad' ? 'blad' : 'uwaga'), h('span', { class: 'tekst' }, p.tekst)))) : null,
         linkPortalu ? h('p', {}, h('a', { href: linkPortalu, target: '_blank', rel: 'noopener' }, 'Otwórz instalację w portalu my Mitsubishi ↗')) : null,
         h('div', { class: 'oddzielnik' }),
         h('h4', {}, 'W aplikacji'),
@@ -113,6 +121,16 @@ export async function widok(el) {
         h('label', { class: 'pole' }, h('span', {}, 'Uwagi'), h('textarea', { oninput: (e) => { f.uwagi = e.target.value; } }, w.uwagi || '')),
         wynikAkcji),
       h('div', { class: 'panel-stopka' },
+        w.plikId ? h('button', { class: 'przycisk duch', onclick: (e) => akcja(e.currentTarget, async () => {
+          const p = await api('protokol.pobierz', { id: w.id });
+          const pdf = await otworzPdf(buforZBase64(p.pdfBase64));
+          await pokazStrone(pdf, 1, p.nazwa);
+        }) }, ikona('oko'), 'Pokaż protokół') : null,
+        w.plikId && w.instalatorId && w.inwestycjaId && w.arkuszStatus !== 'zapisano' ? h('button', { class: 'przycisk duch', onclick: (e) => akcja(e.currentTarget, async () => {
+          const r = await api('wpis.zapiszWTabeli', { id: w.id });
+          wyczysc(wynikAkcji, h('div', { class: 'wynik ' + (r.status === 'zapisano' ? 'ok' : 'uwaga') }, r.status === 'zapisano' ? `Zapisano „${r.tekst}” w komórce ${r.komorka}.` : (r.powod || 'Nie zapisano.')));
+          if (r.status === 'zapisano') { wpisy = await wczytajRejestr(true); rysuj(); }
+        }) }, ikona('tabela'), 'Zapisz w tabeli inwestycji') : null,
         h('button', { class: 'przycisk glowny', onclick: async (e) => {
           const b = e.currentTarget;
           if (!Object.keys(f).length) return zamknijPanel();

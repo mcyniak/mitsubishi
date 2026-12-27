@@ -84,19 +84,13 @@ export function atrapaClaude(katalogOdczytow, dziennik = []) {
 
 function pustyOdczyt() {
   const pole = { wartosc: null, pewnosc: 'nieczytelne', strona: null };
-  const k = { stan: 'niejasne', strona: null };
-  const tn = { odpowiedz: 'niejasne', strona: null };
   return {
-    strony: [{ numer: 1, rodzaj: 'inna', kod_wzoru: null, czytelnosc: 'nieczytelna' }],
-    klient: pole, telefon: pole, email: pole, kod_pocztowy: pole, miejscowosc: pole, ulica_nr: pole,
-    jednostka_zewnetrzna: { VPM9008: k, VPM9012: k, VPM9020: k }, numery_seryjne_zewnetrzne: [],
-    jednostka_wewnetrzna: { eBOX: k, kBOX: k, hBOX: k }, numer_seryjny_wewnetrzny: pole,
-    czynnik: { woda: k, glikol: k }, punkt_zamarzania: pole, tryby: { co: k, cwu: k, chlodzenie: k },
-    konfiguracja_liczba_zaznaczen: 0, lista_kontrolna: [], pomiary_napiec: { wpisane: false, wartosci: null, strona: null },
-    uwagi: pole, uwagi_brak_internetu: false, data_przekazania: pole, przekazanie_tak_nie: tn,
-    podpis_uzytkownika: { stan: 'niejasne', strona: null }, podpis_serwisu: { stan: 'niejasne', strona: null }, podpis_serwisu_tekst: pole,
-    zgody: { zdalny_dostep: tn, monitorowanie: tn, email: tn, sms: tn, push: tn, marketing: tn },
-    ankieta_data_miejsce: pole, podpis_ankiety: { stan: 'niejasne', strona: null },
+    strony: [{ numer: 1, rodzaj: 'inna', czytelnosc: 'nieczytelna' }],
+    data_wizyty: pole, firma_instalacyjna: pole, firma_uruchamiajaca: pole,
+    klient: pole, ulica_nr: pole, kod_pocztowy: pole, miejscowosc: pole,
+    jednostki_wewnetrzne: [], jednostki_zewnetrzne: [], odpowiedzi: [], wartosci: [], wybory: [],
+    uwagi: pole, podpis_instalatora: { stan: 'niejasne', strona: null }, podpis_instalatora_tekst: pole,
+    podpis_uzytkownika: { stan: 'niejasne', strona: null },
     inne_uwagi_czytajacego: 'Atrapa: brak odczytu wzorcowego dla tego pliku.'
   };
 }

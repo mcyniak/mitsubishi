@@ -3,7 +3,7 @@ import { api } from './api.js';
 
 export const S = {
   uzytkownik: null, konfiguracja: null, statusy: {}, statusyGwarancji: {}, etapy: [], portal: '',
-  inwestycje: [], instalatorzy: [], rejestr: null, synchronizacja: null
+  inwestycje: [], instalatorzy: [], formularz: null, rejestr: null, synchronizacja: null
 };
 
 export async function wczytajStart() {

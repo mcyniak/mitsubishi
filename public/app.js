@@ -7,6 +7,7 @@ import { S, wczytajStart, wczytajRejestr, czyAdmin } from './src/stan.js';
 
 const WIDOKI = [
   { id: 'pulpit', nazwa: 'Pulpit', ikona: 'pulpit', modul: './src/widok-pulpit.js' },
+  { id: 'dodaj', nazwa: 'Dodaj protokół', ikona: 'dodaj', modul: './src/widok-dodaj.js' },
   { id: 'rejestr', nazwa: 'Rejestr instalacji', ikona: 'rejestr', modul: './src/widok-rejestr.js' },
   { id: 'inwestycje', nazwa: 'Inwestycje', ikona: 'inwestycje', modul: './src/widok-inwestycje.js' },
   { id: 'instalatorzy', nazwa: 'Instalatorzy', ikona: 'instalatorzy', modul: './src/widok-instalatorzy.js' },

@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import worker from '../serwer/src/index.js';
 import { utworzD1 } from '../dev/d1.js';
 import { atrapaMitsubishi, atrapaTokeninfo, atrapaClaude, atrapaGoogle, polacz } from '../dev/atrapy.js';
+import { PYTANIA_ECODAN } from '../serwer/src/odczyt.js';
 
 export const CLIENT_ID = 'test-client.apps.googleusercontent.com';
 
@@ -40,6 +41,39 @@ export function pdf(tekst) {
 }
 
 export function pole(w, p = 'pewne', s = 1) { return { wartosc: w, pewnosc: w == null ? 'puste' : p, strona: s }; }
+/**
+ * Poprawny odczyt protokołu ECODAN (dane FIKCYJNE): instalacja 101 z atrapy portalu (Testowo, Polna 5),
+ * strony 13–15 pliku z kilkoma protokołami (jak w biurze).
+ */
+export function odczytEcodan(zmiany = {}) {
+  const odpowiedzi = PYTANIA_ECODAN.map((p) => ({ id: p.id, odpowiedz: p.warunkowe ? 'nie' : 'tak', strona: p.strona + 12 }));
+  const w = (id, v, s) => ({ id, wartosc: v, pewnosc: 'pewne', strona: s });
+  const wartosci = [
+    ...['p_l1n', 'p_l2n', 'p_l3n'].map((id) => w(id, '231', 13)), ...['p_l1l2', 'p_l1l3', 'p_l2l3'].map((id) => w(id, '400', 13)),
+    w('p_s2s3', '24', 13), w('p_temp', '21', 13),
+    w('co_001', '3', 13), w('co_016', '70', 13), w('co_511', '35', 13), w('co_506', '30', 13), w('co_009', '5', 13), w('co_540', '20', 13),
+    w('cwu_001', '7', 14), w('cwu_016', '40', 14), w('cwu_508', '45', 14), w('cwu_540', '15', 14),
+    w('u_cwu_l', '200', 14), w('m_czynnik_kg', '0', 15), w('s_temp_cwu', '45', 15)
+  ];
+  return Object.assign({
+    strony: [
+      ...Array.from({ length: 12 }, (_, i) => ({ numer: i + 1, rodzaj: 'inna', czytelnosc: 'dobra' })),
+      { numer: 13, rodzaj: 'ecodan_1', czytelnosc: 'dobra' }, { numer: 14, rodzaj: 'ecodan_2', czytelnosc: 'dobra' }, { numer: 15, rodzaj: 'ecodan_3', czytelnosc: 'dobra' }
+    ],
+    data_wizyty: pole('14.10.2026', 'pewne', 13),
+    firma_instalacyjna: pole('Firma Testowa', 'pewne', 13), firma_uruchamiajaca: pole('Serwis Testowy', 'pewne', 13),
+    klient: pole('Jan Kowalski', 'pewne', 13), ulica_nr: pole('Polna 5', 'pewne', 13), kod_pocztowy: pole('99-999', 'pewne', 13), miejscowosc: pole('Testowo', 'pewne', 13),
+    jednostki_wewnetrzne: [{ model: pole('ERST20F-YM9E.UK', 'pewne', 13), numer_seryjny: pole('W101', 'pewne', 13) }],
+    jednostki_zewnetrzne: [{ model: pole('PUZ-SHWM100YAA.TR', 'pewne', 13), numer_seryjny: pole('Z101TR', 'pewne', 13) }],
+    odpowiedzi, wartosci,
+    wybory: [{ id: 'obiegi', zaznaczone: ['1 obieg'], niejasne: false, strona: 14 }, { id: 'obieg1', zaznaczone: ['grzejniki'], niejasne: false, strona: 14 }],
+    uwagi: pole(null, 'puste', 15),
+    podpis_instalatora: { stan: 'jest', strona: 15 }, podpis_instalatora_tekst: pole('Jan Monter', 'niepewne', 15),
+    podpis_uzytkownika: { stan: 'jest', strona: 15 },
+    inne_uwagi_czytajacego: null
+  }, zmiany);
+}
+
 /** Arkusz inwestycji „Testowo 2026” – układ jak w tabelach montażowych (nagłówek w w. 1, dane od w. 3). */
 export function arkuszInwestycji() {
   const nag = ['Odbiór', 'LP', 'Gmina', 'Imię i Nazwisko', 'Adres', 'Nr telefonu', 'model pompy',
@@ -55,7 +89,8 @@ export function arkuszInwestycji() {
           ['', '2', 'Testowo', 'Anna Nowak', 'Dolna Wieś 12', '', 'VPM9012', ''],
           ['', '3', 'Testowo', 'Piotr Zieliński', 'Testowo, Lipowa 5', '', 'VPM9012', 'Ręczny wpis biura'],
           ['', '4', 'Testowo', 'Ewa Wiśniewska', 'Testowo, Lipowa 7', '', 'VPM9008', ''],
-          ['', '5', 'Testowo', 'Adam Mazur', 'Polna 3', '', 'VPM9012', '']
+          ['', '5', 'Testowo', 'Adam Mazur', 'Polna 3', '', 'VPM9012', ''],
+          ['', '6', 'Testowo', 'Jan Kowalski', 'Polna 5', '', 'Ecodan 10 kW', '']
         ]
       }
     ]
