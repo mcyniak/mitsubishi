@@ -159,7 +159,7 @@ table.tabela { border-collapse: collapse; width: 100%; font-size: 13.5px; }
 .wyszukiwarka input, .wyszukiwarka select { height: 38px; padding: 0 10px; border: 1px solid var(--linia-mocna); border-radius: var(--r-s); background: #fff; }
 .wyszukiwarka input[type="search"] { min-width: 240px; flex: 1; max-width: 360px; }
 .wybor { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--linia-mocna); border-radius: var(--r-s); cursor: pointer; background: #fff; }
-.wybor input { margin-top: 3px; accent-color: var(--marka); width: 16px; height: 16px; }
+.wybor input[type="radio"] { margin-top: 3px; accent-color: var(--marka); width: 16px; height: 16px; }
 .wybor.zaznaczony { border-color: var(--marka); box-shadow: 0 0 0 3px var(--marka-tlo); }
 .wybor.zablokowany { opacity: .7; cursor: not-allowed; background: var(--tlo); }
 .potwierdzenie { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--r-s); background: var(--tlo); border: 1px solid var(--linia); cursor: pointer; }
