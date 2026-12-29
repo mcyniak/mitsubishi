@@ -74,7 +74,7 @@ function ekranLogowania(komunikatBledu) {
     h('img', { src: 'logo.png', alt: 'FlexiPower' }),
     h('div', {}, h('h1', {}, 'Protokoły Mitsubishi'), h('p', {}, 'Instalacje pomp Ecodan w portalu my Mitsubishi: gwarancje, protokoły pierwszego uruchomienia i tabele inwestycji.')),
     bladEl, przyciskGoogle,
-    h('p', { class: 'drobny' }, 'Zaloguj się firmowym kontem Google i zgódź się na dostęp do Dysku – aplikacja zapisuje protokoły PDF na Dysku i wpisuje odbiory do tabel inwestycji Twoimi uprawnieniami. Jeśli nie masz dostępu, poproś administratora o dodanie Twojego adresu.'));
+    h('p', { class: 'drobny' }, 'Zaloguj się firmowym kontem Google i zgódź się na dostęp do Dysku – aplikacja zapisuje protokoły PDF na Dysku i wpisuje odbiory do tabel inwestycji Twoimi uprawnieniami.'));
   wyczysc(korzen, karta);
 
   if (KONFIG.LOKALNIE) {

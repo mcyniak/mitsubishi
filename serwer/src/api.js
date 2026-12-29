@@ -9,7 +9,7 @@ import {
   wczytajTabele, znajdzRekord, zapiszRekord, zapiszRekordyHurtem, usunRekord, zBlokada, zapiszHistorie, ostatniaHistoria,
   ustawienie, zapiszUstawienie, czyUstawione, USTAWIENIA_JAWNE, USTAWIENIA_TAJNE
 } from './baza.js';
-import { zalogujTokenemGoogle, sprawdzSesje, wymagajAdmina, wlasciciel, clientIdGoogle } from './dostep.js';
+import { zalogujTokenemGoogle, sprawdzSesje, wymagajAdmina, wlasciciel, clientIdGoogle, kontoFirmowe } from './dostep.js';
 import { listaInstalacji, zapomnijTokenMitsubishi } from './mitsubishi.js';
 import { idArkuszaZLinku, kartyArkusza, strukturaKarty, przygotujKolumneProtokolu } from './arkusze.js';
 import { metaArkusza, czyFolder } from './google.js';
@@ -185,7 +185,7 @@ const AKCJE = {
 
   'uzytkownicy.lista': async () => ({
     wlasciciel: wlasciciel(),
-    lista: (await wczytajTabele('uzytkownicy')).map((x) => ({ email: x.email, rola: x.rola, aktywny: x.aktywny !== 'nie', imie: x.imie || '', dodano: x.dodano }))
+    lista: (await wczytajTabele('uzytkownicy')).map((x) => ({ email: x.email, rola: x.rola, aktywny: x.aktywny !== 'nie', imie: x.imie || '', dodano: x.dodano, firmowe: kontoFirmowe(x.email) }))
   }),
   'uzytkownicy.zapisz': async (u, d) => {
     const email = String(d.email || '').trim().toLowerCase();

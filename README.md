@@ -40,7 +40,8 @@ Ustalone 27.12.2026 na podstawie kodu strony portalu (tylko odczyt). Producent m
 
 * Login i hasło portalu wpisuje administrator w aplikacji (Ustawienia) – są zaszyfrowane w bazie, nie ma ich w kodzie ani w repozytorium.
 * Repozytorium jest publiczne: w kodzie i testach tylko dane fikcyjne.
-* Dostęp tylko dla osób z listy użytkowników; inwestycje, instalatorów i ustawienia zmienia administrator.
+* Dostęp ma każde konto Google z domeny firmowej (`DOMENY_FIRMOWE` w `serwer/wrangler.toml`) – bez dodawania, jako pracownik;
+  na liście użytkowników administrator zmienia rolę albo wyłącza konto (działa od razu). Inwestycje, instalatorów i ustawienia zmienia administrator.
 * Historia operacji: kto, co i kiedy (bez haseł).
 
 ## Praca lokalna i wdrożenie
